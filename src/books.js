@@ -20,7 +20,7 @@ export const INITIAL_BOOKS = [
     // Replace with your direct CORS-enabled PDF URL (e.g., Supabase Storage)
     // OR paste a Google Drive share link (it will auto-open in embedded Drive mode)
     pdfUrl: "",
-    driveFileId: "" // e.g., "1AbCdEfGhIjKlMnOpQrStUvWxYz"
+    driveFileId: "https://drive.google.com/file/d/1GsJK3i7OqRbn66MGFa5isLzGCyi3W2l2/view?usp=sharing" // e.g., "1AbCdEfGhIjKlMnOpQrStUvWxYz"
   },
   {
     id: "haunting-adeline",
