@@ -4,5 +4,5 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  base: '/velvet-and-ink/', // Match your GitHub repo name
+  base: '/velvet-and-ink/', 
 })
