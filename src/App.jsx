@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { CATEGORIES, INITIAL_BOOKS } from './books';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
+pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 
 // --- Interactive Canvas Overlay for Highlighting & Doodling ---
 function PageCanvasOverlay({ storageKey, tool, color, width, height }) {
