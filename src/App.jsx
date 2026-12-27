@@ -104,6 +104,7 @@ export default function App() {
   const [pdfPages, setPdfPages] = useState([]);
   const [loadingPdf, setLoadingPdf] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
+  const [pageInput, setPageInput] = useState('1');
   const [tool, setTool] = useState('read'); // read | highlighter | pen | eraser
   const [inkColor, setInkColor] = useState('#d4af37');
   const [theme, setTheme] = useState('midnight'); // midnight | candlelight | parchment
@@ -117,9 +118,9 @@ export default function App() {
 
   useEffect(() => { localStorage.setItem('vi_bookmarks', JSON.stringify(bookmarks)); }, [bookmarks]);
   useEffect(() => { localStorage.setItem('vi_quotes', JSON.stringify(quotes)); }, [quotes]);
+  useEffect(() => { setPageInput(String(currentPage + 1)); }, [currentPage]);
 
-  // Progressive PDF loader: renders first 6 pages immediately, then the rest in background batches
-  // Pre-allocate all page slots once so HTMLFlipBook never remounts/flickers
+  // Progressive PDF loader: pre-allocates all page slots once so HTMLFlipBook never remounts/flickers
   const loadPdfFromSource = useCallback(async (src) => {
     loadCancelledRef.current = false;
     setLoadingPdf(true);
@@ -174,6 +175,7 @@ export default function App() {
   const openBook = (book) => {
     setActiveBook(book);
     setCurrentPage(0);
+    setPageInput('1');
     setTool('read');
     if (book.localData) {
       loadPdfFromSource(book.localData);
@@ -213,6 +215,24 @@ export default function App() {
     setBookmarks({ ...bookmarks, [key]: updated });
   };
 
+const jumpToPage = (e) => {
+    e.preventDefault();
+    if (!pdfPages.length) return;
+    const num = parseInt(pageInput, 10);
+    if (isNaN(num)) {
+      setPageInput(String(currentPage + 1));
+      return;
+    }
+    const targetIndex = Math.max(0, Math.min(pdfPages.length - 1, num - 1));
+    const pageFlip = flipBookRef.current?.pageFlip();
+    if (pageFlip) {
+      pageFlip.turnToPage(targetIndex);
+    }
+    setCurrentPage(targetIndex);
+    setPageInput(String(targetIndex + 1));
+    document.activeElement?.blur();
+  };
+
   const addQuote = () => {
     if (!newQuote.trim() || !activeBook) return;
     setQuotes([{ id: Date.now(), book: activeBook.title, page: currentPage + 1, text: newQuote.trim() }, ...quotes]);
@@ -247,7 +267,23 @@ export default function App() {
           </button>
           <div className="text-center truncate px-2">
             <h2 className="font-serif-display text-lg sm:text-xl font-semibold truncate">{activeBook.title}</h2>
-            <p className="text-[11px] opacity-60">{pdfPages.length ? `Page ${currentPage + 1} of ${pdfPages.length}` : activeBook.author}</p>
+            {pdfPages.length ? (
+  <form onSubmit={jumpToPage} className="flex items-center justify-center gap-1.5 text-[11px] opacity-80 mt-0.5">
+    <span>Page</span>
+    <input
+      type="number"
+      min={1}
+      max={pdfPages.length}
+      value={pageInput}
+      onChange={(e) => setPageInput(e.target.value)}
+      onBlur={() => setPageInput(String(currentPage + 1))}
+      className="w-12 text-center bg-white/10 border border-white/15 rounded-md py-0.5 text-[11px] focus:outline-none focus:border-[#d4af37] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+    />
+    <span className="opacity-60">of {pdfPages.length}</span>
+  </form>
+) : (
+  <p className="text-[11px] opacity-60">{activeBook.author}</p>
+)}
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => setTheme(theme === 'midnight' ? 'candlelight' : theme === 'candlelight' ? 'parchment' : 'midnight')} className="p-2 rounded-full hover:bg-white/10 cursor-pointer" title="Switch Reading Ambiance">
@@ -294,25 +330,25 @@ export default function App() {
                 className="shadow-[0_25px_70px_rgba(0,0,0,0.85)]"
               >
                 {pdfPages.map((p, idx) => (
-  <div key={idx} className="relative bg-[#faf6f0] overflow-hidden select-none">
-    {p.src ? (
-      <>
-        <img src={p.src} alt={`Page ${idx + 1}`} className="w-full h-full object-contain pointer-events-none" />
-        <PageCanvasOverlay
-          storageKey={`vi_draw_${activeBook.id}_p${idx}`}
-          tool={tool}
-          color={inkColor}
-          width={p.w}
-          height={p.h}
-        />
-      </>
-    ) : (
-      <div className="w-full h-full flex items-center justify-center text-[#8c7a6b] text-xs">
-        Loading page {idx + 1}…
-      </div>
-    )}
-  </div>
-))}
+                  <div key={idx} className="relative bg-[#faf6f0] overflow-hidden select-none">
+                    {p.src ? (
+                      <>
+                        <img src={p.src} alt={`Page ${idx + 1}`} className="w-full h-full object-contain pointer-events-none" />
+                        <PageCanvasOverlay
+                          storageKey={`vi_draw_${activeBook.id}_p${idx}`}
+                          tool={tool}
+                          color={inkColor}
+                          width={p.w}
+                          height={p.h}
+                        />
+                      </>
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-[#8c7a6b] text-xs">
+                        Loading page {idx + 1}…
+                      </div>
+                    )}
+                  </div>
+                ))}
               </HTMLFlipBook>
             </div>
           ) : (
