@@ -19,8 +19,8 @@ export const INITIAL_BOOKS = [
     tagline: "The diamond isn't the only thing being hunted.",
     // Replace with your direct CORS-enabled PDF URL (e.g., Supabase Storage)
     // OR paste a Google Drive share link (it will auto-open in embedded Drive mode)
-    pdfUrl: "",
-    driveFileId: "1GsJK3i7OqRbn66MGFa5isLzGCyi3W2l2" // e.g., "1AbCdEfGhIjKlMnOpQrStUvWxYz"
+    pdfUrl: "https://jnxgahujocmneazndpld.supabase.co/storage/v1/object/public/books/Hunting_Adeline.pdf",
+    driveFileId: "" // e.g., "1AbCdEfGhIjKlMnOpQrStUvWxYz"
   },
   {
     id: "haunting-adeline",
@@ -31,7 +31,7 @@ export const INITIAL_BOOKS = [
     favorite: true,
     coverGradient: "from-[#1f1216] via-[#11080a] to-[#080506]",
     tagline: "I can manipulate the emotions of anyone who lets me.",
-    pdfUrl: "",
+    pdfUrl: "https://jnxgahujocmneazndpld.supabase.co/storage/v1/object/public/books/Haunting_Adeline.pdf",
     driveFileId: ""
   },
   {
@@ -43,7 +43,7 @@ export const INITIAL_BOOKS = [
     favorite: false,
     coverGradient: "from-[#101824] via-[#0a0d14] to-[#050608]",
     tagline: "Some obsessions don't ask for permission.",
-    pdfUrl: "",
+    pdfUrl: "https://jnxgahujocmneazndpld.supabase.co/storage/v1/object/public/books/GOD_OF_MALICE.pdf",
     driveFileId: ""
   }
 ];

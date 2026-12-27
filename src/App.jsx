@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import HTMLFlipBook from 'react-pageflip';
 import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs?url';
 import {
   BookOpen, Bookmark, Heart, Highlighter, PenTool, Eraser,
   Search, ChevronLeft, ChevronRight, Flame, Upload, X,
@@ -9,7 +8,7 @@ import {
 } from 'lucide-react';
 import { CATEGORIES, INITIAL_BOOKS } from './books';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 
 // --- Interactive Canvas Overlay for Highlighting & Doodling ---
 function PageCanvasOverlay({ storageKey, tool, color, width, height }) {
@@ -102,7 +101,7 @@ export default function App() {
   const [category, setCategory] = useState('All');
   const [search, setSearch] = useState('');
   const [activeBook, setActiveBook] = useState(null);
-  const [pdfPages, setPdfPages] = useState([]); // Array of data URLs
+  const [pdfPages, setPdfPages] = useState([]);
   const [loadingPdf, setLoadingPdf] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
   const [tool, setTool] = useState('read'); // read | highlighter | pen | eraser
@@ -114,33 +113,62 @@ export default function App() {
   const [newQuote, setNewQuote] = useState('');
 
   const flipBookRef = useRef(null);
+  const loadCancelledRef = useRef(false);
 
   useEffect(() => { localStorage.setItem('vi_bookmarks', JSON.stringify(bookmarks)); }, [bookmarks]);
   useEffect(() => { localStorage.setItem('vi_quotes', JSON.stringify(quotes)); }, [quotes]);
 
-  // Render PDF to page images for silky-smooth 3D page flipping
+  // Progressive PDF loader: renders first 6 pages immediately, then the rest in background batches
+  // Pre-allocate all page slots once so HTMLFlipBook never remounts/flickers
   const loadPdfFromSource = useCallback(async (src) => {
+    loadCancelledRef.current = false;
     setLoadingPdf(true);
     setPdfPages([]);
     try {
-      const pdf = await pdfjsLib.getDocument(src).promise;
-      const pages = [];
-      // Render first 30 pages immediately for instant opening; increase as needed
-      const limit = Math.min(pdf.numPages, 60);
-      for (let i = 1; i <= limit; i++) {
-        const page = await pdf.getPage(i);
-        const viewport = page.getViewport({ scale: 1.5 });
+      const pdf = await pdfjsLib.getDocument({ url: src }).promise;
+      const total = pdf.numPages;
+
+      // 1. Initialize all slots once with placeholder dimensions
+      const pages = Array.from({ length: total }, () => ({ src: null, w: 420, h: 600 }));
+      setPdfPages([...pages]);
+      setLoadingPdf(false);
+
+      // 2. Render first 6 pages immediately
+      const renderPage = async (pageNum) => {
+        const page = await pdf.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 1.15 });
         const canvas = document.createElement('canvas');
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-        pages.push({ src: canvas.toDataURL('image/jpeg', 0.85), w: viewport.width, h: viewport.height });
+        pages[pageNum - 1] = {
+          src: canvas.toDataURL('image/jpeg', 0.75),
+          w: viewport.width,
+          h: viewport.height
+        };
+      };
+
+      const initialCount = Math.min(total, 6);
+      for (let i = 1; i <= initialCount; i++) {
+        if (loadCancelledRef.current) return;
+        await renderPage(i);
       }
-      setPdfPages(pages);
+      setPdfPages([...pages]);
+
+      // 3. Fill in the remaining slots quietly in the background
+      for (let i = initialCount + 1; i <= total; i++) {
+        if (loadCancelledRef.current) return;
+        await renderPage(i);
+        if (i % 6 === 0 || i === total) {
+          setPdfPages([...pages]);
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
     } catch (err) {
-      alert('Could not load this PDF directly (CORS blocked). Use a Supabase/R2 URL, Google Drive ID, or open a local PDF file.');
+      console.error('PDF load error:', err);
+      alert(`PDF Error: ${err.message}`);
+      setLoadingPdf(false);
     }
-    setLoadingPdf(false);
   }, []);
 
   const openBook = (book) => {
@@ -208,7 +236,13 @@ export default function App() {
       <div className={`fixed inset-0 flex flex-col ${readerBg} transition-colors duration-300`}>
         {/* Top Reader Bar */}
         <header className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-white/10 backdrop-blur-md bg-black/40 z-30">
-          <button onClick={() => setActiveBook(null)} className="flex items-center gap-2 text-sm hover:text-[#d4af37] transition cursor-pointer">
+          <button
+            onClick={() => {
+              loadCancelledRef.current = true;
+              setActiveBook(null);
+            }}
+            className="flex items-center gap-2 text-sm hover:text-[#d4af37] transition cursor-pointer"
+          >
             <ChevronLeft className="w-4 h-4" /> Library
           </button>
           <div className="text-center truncate px-2">
@@ -260,17 +294,25 @@ export default function App() {
                 className="shadow-[0_25px_70px_rgba(0,0,0,0.85)]"
               >
                 {pdfPages.map((p, idx) => (
-                  <div key={idx} className="relative bg-[#faf6f0] overflow-hidden select-none">
-                    <img src={p.src} alt={`Page ${idx + 1}`} className="w-full h-full object-contain pointer-events-none" />
-                    <PageCanvasOverlay
-                      storageKey={`vi_draw_${activeBook.id}_p${idx}`}
-                      tool={tool}
-                      color={inkColor}
-                      width={p.w}
-                      height={p.h}
-                    />
-                  </div>
-                ))}
+  <div key={idx} className="relative bg-[#faf6f0] overflow-hidden select-none">
+    {p.src ? (
+      <>
+        <img src={p.src} alt={`Page ${idx + 1}`} className="w-full h-full object-contain pointer-events-none" />
+        <PageCanvasOverlay
+          storageKey={`vi_draw_${activeBook.id}_p${idx}`}
+          tool={tool}
+          color={inkColor}
+          width={p.w}
+          height={p.h}
+        />
+      </>
+    ) : (
+      <div className="w-full h-full flex items-center justify-center text-[#8c7a6b] text-xs">
+        Loading page {idx + 1}…
+      </div>
+    )}
+  </div>
+))}
               </HTMLFlipBook>
             </div>
           ) : (
