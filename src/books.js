@@ -1,49 +1,75 @@
 export const CATEGORIES = [
   "All",
+  "Favorites",
   "Dark Romance",
   "Stalker & Obsession",
-  "Enemies to Lovers",
-  "Mafia & Syndicate",
-  "Favorites"
+  "Enemies to Lovers"
 ];
 
+const STORAGE_BASE =
+  "https://jnxgahujocmneazndpld.supabase.co/storage/v1/object/public/books/";
+
+// Color palettes you can reuse by short name
+const COVERS = {
+  crimson: "from-[#2a080f] via-[#140507] to-[#0a0405]",
+  plum: "from-[#1c1026] via-[#0e0814] to-[#08050a]",
+  velvet: "from-[#3b0d18] via-[#170609] to-[#080405]",
+  obsidian: "from-[#1f1d24] via-[#100e13] to-[#070608]",
+  rose: "from-[#36111c] via-[#16080c] to-[#090406]"
+};
+
+// One-line book builder
+const book = (
+  file,
+  title,
+  author,
+  category,
+  tagline,
+  spice = 4,
+  favorite = false,
+  cover = "crimson"
+) => ({
+  id: file.replace(/\.pdf$/i, ""),
+  title,
+  author,
+  category,
+  spice,
+  favorite,
+  coverGradient: COVERS[cover] || COVERS.crimson,
+  tagline,
+  pdfUrl: `${STORAGE_BASE}${encodeURIComponent(file)}`,
+  driveFileId: ""
+});
+
 export const INITIAL_BOOKS = [
-  {
-    id: "hunting-adeline",
-    title: "Hunting Adeline",
-    author: "H. D. Carlton",
-    category: "Stalker & Obsession",
-    spice: 5,
-    favorite: true,
-    coverGradient: "from-[#2a080f] via-[#140507] to-[#0a0405]",
-    tagline: "The diamond isn't the only thing being hunted.",
-    // Replace with your direct CORS-enabled PDF URL (e.g., Supabase Storage)
-    // OR paste a Google Drive share link (it will auto-open in embedded Drive mode)
-    pdfUrl: "https://jnxgahujocmneazndpld.supabase.co/storage/v1/object/public/books/Hunting_Adeline.pdf",
-    driveFileId: "" // e.g., "1AbCdEfGhIjKlMnOpQrStUvWxYz"
-  },
-  {
-    id: "haunting-adeline",
-    title: "Haunting Adeline",
-    author: "H. D. Carlton",
-    category: "Dark Romance",
-    spice: 5,
-    favorite: true,
-    coverGradient: "from-[#1f1216] via-[#11080a] to-[#080506]",
-    tagline: "I can manipulate the emotions of anyone who lets me.",
-    pdfUrl: "https://jnxgahujocmneazndpld.supabase.co/storage/v1/object/public/books/Haunting_Adeline.pdf",
-    driveFileId: ""
-  },
-  {
-    id: "god-of-malice",
-    title: "God of Malice",
-    author: "Rina Kent",
-    category: "Enemies to Lovers",
-    spice: 4,
-    favorite: false,
-    coverGradient: "from-[#101824] via-[#0a0d14] to-[#050608]",
-    tagline: "Some obsessions don't ask for permission.",
-    pdfUrl: "https://jnxgahujocmneazndpld.supabase.co/storage/v1/object/public/books/GOD_OF_MALICE.pdf",
-    driveFileId: ""
-  }
+  book(
+    "Hunting_Adeline.pdf",
+    "Hunting Adeline",
+    "H. D. Carlton",
+    "Stalker & Obsession",
+    "The diamond isn't the only thing being hunted.",
+    5,
+    true,
+    "crimson"
+  ),
+  book(
+    "Haunting_Adeline.pdf",
+    "Haunting Adeline",
+    "H. D. Carlton",
+    "Stalker & Obsession",
+    "The manipulator becomes the obsessed.",
+    5,
+    true,
+    "velvet"
+  ),
+  book(
+    "Twisted_Love.pdf",
+    "God Of Malice",
+    "Rina Kent",
+    "Enemies to Lovers",
+    "Some obsessions don't ask for permission.",
+    4,
+    false,
+    "obsidian"
+  )
 ];
