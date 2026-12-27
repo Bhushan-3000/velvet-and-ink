@@ -63,7 +63,7 @@ export const INITIAL_BOOKS = [
     "velvet"
   ),
   book(
-    "Twisted_Love.pdf",
+    "God_of_Malice.pdf",
     "God Of Malice",
     "Rina Kent",
     "Enemies to Lovers",
